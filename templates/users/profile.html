@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card bg-white p-4">
+            <h2 class="mb-4">👤 My Profile</h2>
+            <form method="POST">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                    <small class="text-muted">Username cannot be changed</small>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Location (City)</label>
+                    <input type="text" name="location" class="form-control" value="{{ user.location }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phone Number</label>
+                    <input type="text" name="phone_number" class="form-control" value="{{ user.phone_number }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Soil Type</label>
+                    <select name="soil_type" class="form-control" required>
+                        <option value="loamy" {% if user.soil_type == 'loamy' %}selected{% endif %}>Loamy</option>
+                        <option value="clay" {% if user.soil_type == 'clay' %}selected{% endif %}>Clay</option>
+                        <option value="sandy" {% if user.soil_type == 'sandy' %}selected{% endif %}>Sandy</option>
+                        <option value="silt" {% if user.soil_type == 'silt' %}selected{% endif %}>Silt</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Update Profile</button>
+            </form>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary w-100 mt-3">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

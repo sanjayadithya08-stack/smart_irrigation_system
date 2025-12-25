@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+
+{% block title %}7-Day Weather Forecast{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <!-- Radar Map Card -->
+        <div class="card bg-white p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>🛰️ Live Weather Radar</h3>
+                <button onclick="updateRadar()" class="btn btn-sm btn-outline-primary">
+                    🔄 Update Radar
+                </button>
+            </div>
+            
+            <div id="radar-map" style="height: 400px; border-radius: 10px; overflow: hidden;">
+                <!-- Leaflet map will be inserted here -->
+            </div>
+            
+            <div class="alert alert-info mt-3 mb-0">
+                <strong>📡 Radar Legend:</strong> Blue = Light rain, Green = Moderate rain, Yellow = Heavy rain, Red = Very heavy rain
+            </div>
+        </div>
+        
+        <!-- 7-Day Forecast Card -->
+        <div class="card bg-white p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>🌤️ 7-Day Weather Forecast</h2>
+                <h4 class="text-muted">📍 {{ location }}</h4>
+            </div>
+            
+            {% if forecasts %}
+            <div class="row">
+                {% for forecast in forecasts %}
+                <div class="col-md-12 mb-3">
+                    <div class="card {% if forecast.rain_prob > 60 %}border-danger{% elif forecast.rain_prob > 30 %}border-warning{% else %}border-success{% endif %}" style="border-width: 2px;">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-md-2">
+                                    <h5 class="mb-0">{{ forecast.date|date:"D, M d" }}</h5>
+                                    <small class="text-muted">{{ forecast.date|date:"Y" }}</small>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <img src="http://openweathermap.org/img/wn/{{ forecast.icon }}@2x.png" alt="Weather" width="80">
+                                    <p class="mb-0"><strong>{{ forecast.description }}</strong></p>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <h3 class="mb-0 text-primary">{{ forecast.temp_avg|floatformat:1 }}°C</h3>
+                                    <small class="text-muted">
+                                        ↓{{ forecast.temp_min|floatformat:0 }}° / ↑{{ forecast.temp_max|floatformat:0 }}°
+                                    </small>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <h4 class="mb-0">💧 {{ forecast.humidity|floatformat:0 }}%</h4>
+                                    <small class="text-muted">Humidity</small>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    <h4 class="mb-0 {% if forecast.rain_prob > 60 %}text-danger{% elif forecast.rain_prob > 30 %}text-warning{% else %}text-success{% endif %}">
+                                        🌧️ {{ forecast.rain_prob|floatformat:0 }}%
+                                    </h4>
+                                    <small class="text-muted">Rain Chance</small>
+                                </div>
+                                <div class="col-md-2 text-center">
+                                    {% if forecast.rain_prob > 60 %}
+                                    <span class="badge bg-danger fs-6">⏸️ Pause Irrigation</span>
+                                    {% elif forecast.rain_prob > 30 %}
+                                    <span class="badge bg-warning fs-6">⚠️ Monitor</span>
+                                    {% else %}
+                                    <span class="badge bg-success fs-6">✓ Safe</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="mt-3">
+                <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+                <button onclick="location.reload()" class="btn btn-primary">🔄 Refresh All Data</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    // Initialize map
+    const lat = {{ lat }};
+    const lon = {{ lon }};
+    const apiKey = '{{ api_key }}';
+    
+    const map = L.map('radar-map').setView([lat, lon], 8);
+    
+    // Add base tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    // Add precipitation layer from OpenWeatherMap
+    let precipLayer = L.tileLayer(
+        `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${apiKey}`,
+        {
+            attribution: 'Weather data © OpenWeatherMap',
+            opacity: 0.6
+        }
+    ).addTo(map);
+    
+    // Add clouds layer
+    let cloudsLayer = L.tileLayer(
+        `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${apiKey}`,
+        {
+            attribution: 'Weather data © OpenWeatherMap',
+            opacity: 0.4
+        }
+    ).addTo(map);
+    
+    // Add marker for location
+    L.marker([lat, lon]).addTo(map)
+        .bindPopup('<b>{{ location }}</b><br>Your farm location')
+        .openPopup();
+    
+    // Update radar function
+    function updateRadar() {
+        map.removeLayer(precipLayer);
+        map.removeLayer(cloudsLayer);
+        
+        // Re-add with cache-busting timestamp
+        const timestamp = new Date().getTime();
+        precipLayer = L.tileLayer(
+            `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${apiKey}&_=${timestamp}`,
+            {
+                attribution: 'Weather data © OpenWeatherMap',
+                opacity: 0.6
+            }
+        ).addTo(map);
+        
+        cloudsLayer = L.tileLayer(
+            `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${apiKey}&_=${timestamp}`,
+            {
+                attribution: 'Weather data © OpenWeatherMap',
+                opacity: 0.4
+            }
+        ).addTo(map);
+    }
+    
+    // Auto-update every hour
+    setInterval(updateRadar, 3600000); // 1 hour in milliseconds
+</script>
+{% endblock %}

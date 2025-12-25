@@ -13,6 +13,8 @@ def home(request):
     return render(request, 'users/home.html')
 
 def signup(request):
+    from .location_mapper import get_soil_type_from_location
+    
     if request.method == 'POST':
         username = request.POST.get('username')
         email = request.POST.get('email')
@@ -24,15 +26,23 @@ def signup(request):
             messages.error(request, 'Username already exists!')
             return redirect('users:signup')
         
+        # Auto-detect soil type if not provided
+        manual_soil = request.POST.get('soil_type')
+        if manual_soil and manual_soil != '':
+            soil_type = manual_soil
+        else:
+            soil_type = get_soil_type_from_location(location)
+        
         user = CustomUser.objects.create_user(
             username=username,
             email=email,
             password=password,
             phone_number=phone_number,
-            location=location
+            location=location,
+            soil_type=soil_type
         )
         
-        messages.success(request, 'Account created successfully! Please login.')
+        messages.success(request, f'Account created successfully! Soil type detected: {soil_type}.')
         return redirect('users:login')
     
     return render(request, 'users/signup.html')
@@ -57,6 +67,7 @@ def logout_view(request):
     messages.success(request, 'Logged out successfully!')
     return redirect('users:home')
 
+from .notifications import check_rain_alerts, get_irrigation_recommendations
 @login_required
 def dashboard(request):
     # Get user's crops
@@ -71,10 +82,72 @@ def dashboard(request):
     # Get latest weather data
     latest_weather = WeatherData.objects.filter(user=request.user).first()
     
+    # Analytics data
+    from django.db.models import Sum, Count
+    from datetime import timedelta
+    from django.utils import timezone
+    
+    # Total water usage (completed schedules)
+    total_water_used = IrrigationSchedule.objects.filter(
+        user=request.user,
+        is_completed=True
+    ).aggregate(total=Sum('water_amount'))['total'] or 0
+    
+    # Water usage by crop
+    water_by_crop = []
+    for crop in crops:
+        water = IrrigationSchedule.objects.filter(
+            crop=crop,
+            is_completed=True
+        ).aggregate(total=Sum('water_amount'))['total'] or 0
+        water_by_crop.append({
+            'name': crop.name,
+            'water': float(water)
+        })
+    
+    # Weekly water usage (last 7 days)
+    weekly_data = []
+    for i in range(7):
+        date = timezone.now() - timedelta(days=6-i)
+        day_water = IrrigationSchedule.objects.filter(
+            user=request.user,
+            is_completed=True,
+            scheduled_time__date=date.date()
+        ).aggregate(total=Sum('water_amount'))['total'] or 0
+        weekly_data.append({
+            'date': date.strftime('%m/%d'),
+            'water': float(day_water)
+        })
+    
+    # Crop growth distribution
+    growth_stages = crops.values('growth_stage').annotate(count=Count('id'))
+    
     context = {
-        'crops': crops,
-        'schedules': upcoming_schedules,
-        'weather': latest_weather,
+    'crops': crops,
+    'schedules': upcoming_schedules,
+    'weather': latest_weather,
+    'total_water_used': total_water_used,
+    'water_by_crop': water_by_crop,
+    'weekly_data': weekly_data,
+    'growth_stages': growth_stages,
+    'rain_alerts': check_rain_alerts(request.user),  # Add this
+    'recommendations': get_irrigation_recommendations(request.user),  # Add this
     }
     
     return render(request, 'users/dashboard.html', context)
+    
+    return render(request, 'users/dashboard.html', context)
+@login_required
+def profile(request):
+    if request.method == 'POST':
+        user = request.user
+        user.location = request.POST.get('location')
+        user.phone_number = request.POST.get('phone_number')
+        user.soil_type = request.POST.get('soil_type')
+        user.save()
+        
+        
+        messages.success(request, 'Profile updated successfully!')
+        return redirect('users:dashboard')
+    
+    return render(request, 'users/profile.html')

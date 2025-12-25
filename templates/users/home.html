@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Home - Smart Irrigation{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-8 text-center">
+        <div class="card bg-white p-5">
+            <h1 class="display-3 fw-bold text-primary mb-4">🌱 Smart Irrigation System</h1>
+            <p class="lead text-muted mb-4">
+                Automate your farming with AI-powered crop suggestions, weather forecasting, 
+                and intelligent irrigation scheduling. Save water, improve yields!
+            </p>
+            <div class="d-flex gap-3 justify-content-center">
+                <a href="{% url 'users:login' %}" class="btn btn-primary btn-lg px-5">Login</a>
+                <a href="{% url 'users:signup' %}" class="btn btn-outline-primary btn-lg px-5">Sign Up</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

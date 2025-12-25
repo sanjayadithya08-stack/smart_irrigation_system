@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Crop{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card bg-white p-4">
+            <h2 class="mb-4">➕ Add New Crop</h2>
+            
+            {% if suggested_crop %}
+            <div class="alert alert-success">
+                <strong>🤖 AI Recommended:</strong> {{ suggested_crop }} with {{ recommended_water }}L/day water requirement
+            </div>
+            {% endif %}
+            
+            <form method="POST" id="cropForm">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label">Crop Name <span class="badge bg-success">Auto-fill enabled</span></label>
+                    <input type="text" name="name" id="cropName" class="form-control" 
+                           value="{{ suggested_crop }}" 
+                           placeholder="Type crop name (e.g., Rice, Wheat, Tomato)" 
+                           required
+                           autocomplete="off"
+                           list="cropSuggestions">
+                    <datalist id="cropSuggestions">
+                        <option value="Rice">
+                        <option value="Wheat">
+                        <option value="Corn">
+                        <option value="Tomato">
+                        <option value="Potato">
+                        <option value="Cotton">
+                        <option value="Sugarcane">
+                        <option value="Cabbage">
+                        <option value="Carrot">
+                        <option value="Onion">
+                    </datalist>
+                    <small id="cropInfo" class="text-success"></small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Planting Date</label>
+                    <input type="date" name="planting_date" class="form-control" required>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Soil Type</label>
+                    <select name="soil_type" class="form-control" required>
+                        <option value="loamy" {% if user.soil_type == 'loamy' %}selected{% endif %}>Loamy</option>
+                        <option value="clay" {% if user.soil_type == 'clay' %}selected{% endif %}>Clay</option>
+                        <option value="sandy" {% if user.soil_type == 'sandy' %}selected{% endif %}>Sandy</option>
+                        <option value="silt" {% if user.soil_type == 'silt' %}selected{% endif %}>Silt</option>
+                    </select>
+                    <small class="text-muted">Auto-selected from your profile</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Water Requirement (Liters/day) <span class="badge bg-primary" id="waterBadge">Auto</span></label>
+                    <input type="number" name="water_requirement" id="waterReq" class="form-control" 
+                           step="0.1" 
+                           value="{{ recommended_water }}" 
+                           placeholder="e.g., 5.0" required readonly>
+                    <small class="text-success" id="waterInfo">Will auto-fill based on crop type</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Irrigation Frequency (times/day) <span class="badge bg-primary" id="freqBadge">Auto</span></label>
+                    <input type="number" name="irrigation_frequency" id="irrigFreq" class="form-control" 
+                           min="1" max="5" 
+                           value="{{ recommended_frequency }}" 
+                           placeholder="e.g., 2" required readonly>
+                    <small class="text-success" id="freqInfo">Will auto-fill based on crop type</small>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Expected Growth Duration</label>
+                    <input type="text" id="duration" class="form-control" 
+                           value="{% if duration %}{{ duration }} days{% else %}90 days{% endif %}" disabled>
+                    <small class="text-muted" id="durationInfo">Auto-calculated based on crop</small>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100">🌱 Add Crop</button>
+            </form>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary w-100 mt-3">Cancel</a>
+        </div>
+    </div>
+</div>
+
+<script>
+// Comprehensive crop database
+const cropDatabase = {
+    'rice': {
+        water: 10.0,
+        frequency: 2,
+        duration: 120,
+        description: 'High water requirement, suitable for monsoon season'
+    },
+    'wheat': {
+        water: 5.0,
+        frequency: 2,
+        duration: 110,
+        description: 'Medium water requirement, best for winter'
+    },
+    'corn': {
+        water: 5.0,
+        frequency: 2,
+        duration: 90,
+        description: 'Medium water requirement, grows in summer'
+    },
+    'tomato': {
+        water: 4.0,
+        frequency: 2,
+        duration: 75,
+        description: 'Medium water, needs consistent moisture'
+    },
+    'potato': {
+        water: 3.5,
+        frequency: 1,
+        duration: 90,
+        description: 'Low-medium water requirement'
+    },
+    'cotton': {
+        water: 5.0,
+        frequency: 2,
+        duration: 150,
+        description: 'Medium water, long growing season'
+    },
+    'sugarcane': {
+        water: 15.0,
+        frequency: 3,
+        duration: 365,
+        description: 'Very high water requirement, year-long crop'
+    },
+    'cabbage': {
+        water: 4.0,
+        frequency: 2,
+        duration: 70,
+        description: 'Medium water, cool season crop'
+    },
+    'carrot': {
+        water: 3.0,
+        frequency: 1,
+        duration: 80,
+        description: 'Low water requirement, root vegetable'
+    },
+    'onion': {
+        water: 4.0,
+        frequency: 2,
+        duration: 100,
+        description: 'Medium water requirement'
+    }
+};
+
+// Listen for crop name input
+document.getElementById('cropName').addEventListener('input', function() {
+    const cropName = this.value.toLowerCase().trim();
+    
+    if (cropDatabase[cropName]) {
+        const crop = cropDatabase[cropName];
+        
+        // Auto-fill water requirement
+        document.getElementById('waterReq').value = crop.water;
+        document.getElementById('waterInfo').textContent = `✓ ${crop.description}`;
+        document.getElementById('waterBadge').textContent = '✓ Auto-filled';
+        document.getElementById('waterBadge').classList.remove('bg-primary');
+        document.getElementById('waterBadge').classList.add('bg-success');
+        
+        // Auto-fill frequency
+        document.getElementById('irrigFreq').value = crop.frequency;
+        document.getElementById('freqInfo').textContent = `✓ ${crop.frequency} times per day recommended`;
+        document.getElementById('freqBadge').textContent = '✓ Auto-filled';
+        document.getElementById('freqBadge').classList.remove('bg-primary');
+        document.getElementById('freqBadge').classList.add('bg-success');
+        
+        // Auto-fill duration
+        document.getElementById('duration').value = crop.duration + ' days';
+        document.getElementById('durationInfo').textContent = `✓ Expected harvest in ${crop.duration} days`;
+        
+        // Show success message
+        document.getElementById('cropInfo').textContent = `✓ ${this.value} detected! All fields auto-filled`;
+        
+        // Make fields editable if user wants to override
+        document.getElementById('waterReq').readOnly = false;
+        document.getElementById('irrigFreq').readOnly = false;
+        
+    } else {
+        // Reset if crop not found
+        document.getElementById('cropInfo').textContent = '';
+        document.getElementById('waterInfo').textContent = 'Will auto-fill based on crop type';
+        document.getElementById('freqInfo').textContent = 'Will auto-fill based on crop type';
+        document.getElementById('waterBadge').textContent = 'Auto';
+        document.getElementById('freqBadge').textContent = 'Auto';
+        document.getElementById('waterBadge').classList.remove('bg-success');
+        document.getElementById('freqBadge').classList.remove('bg-success');
+        document.getElementById('waterBadge').classList.add('bg-primary');
+        document.getElementById('freqBadge').classList.add('bg-primary');
+    }
+});
+
+// Trigger auto-fill if value already exists (from AI suggestion)
+window.addEventListener('load', function() {
+    const cropInput = document.getElementById('cropName');
+    if (cropInput.value) {
+        cropInput.dispatchEvent(new Event('input'));
+    }
+});
+</script>
+{% endblock %}

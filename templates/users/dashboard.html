@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <div class="eco-header mb-4" style="position: relative; overflow: hidden;">
+            <div style="position: absolute; right: -50px; top: -50px; font-size: 200px; opacity: 0.1;">🌿</div>
+            <h1 class="text-white mb-2" style="font-size: 2.5rem; font-weight: 700; position: relative; z-index: 1;">
+                Welcome back, <span style="color: #FFD700; animation: pulse 2s infinite;">{{ user.username }}</span>! 🌾
+            </h1>
+            <p class="text-white mb-0" style="font-size: 1.1rem; opacity: 0.95; position: relative; z-index: 1;">
+                🌍 {{ user.location }} | 🌱 {{ crops.count }} Active Crop{{ crops.count|pluralize }} | 💧 Smart Eco-Irrigation
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Rain Alerts & Recommendations -->
+{% if rain_alerts or recommendations %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        {% for alert in rain_alerts %}
+        <div class="alert alert-{{ alert.type }} alert-dismissible fade show" role="alert" style="animation: slideInRight 0.5s ease;">
+            <h5 class="alert-heading">{{ alert.icon }} {{ alert.title }}</h5>
+            <p class="mb-0">{{ alert.message }}</p>
+            {% if alert.action %}
+            <hr>
+            <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-sm btn-{{ alert.type }}">{{ alert.action }}</a>
+            {% endif %}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+        
+        {% for rec in recommendations %}
+        <div class="alert alert-{{ rec.type }} alert-dismissible fade show" role="alert" style="animation: slideInRight 0.6s ease;">
+            <strong>{{ rec.icon }} Smart Tip:</strong> {{ rec.message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Weather Info -->
+<!-- Weather Info -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card bg-white p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3>🌤️ Weather Information</h3>
+                {% if weather %}
+                <small class="text-muted">
+                    Last updated: {{ weather.fetched_at|timesince }} ago
+                </small>
+                {% endif %}
+            </div>
+            {% if weather %}
+            <div class="row">
+                <div class="col-md-3">
+                    <p><strong>📍 Location:</strong> {{ weather.location }}</p>
+                </div>
+                <div class="col-md-3">
+                    <p><strong>🌡️ Temperature:</strong> {{ weather.temperature|floatformat:1 }}°C</p>
+                </div>
+                <div class="col-md-3">
+                    <p><strong>💧 Humidity:</strong> {{ weather.humidity|floatformat:0 }}%</p>
+                </div>
+                <div class="col-md-3">
+                    <p><strong>🌧️ Rain Chance:</strong> {{ weather.rain_probability|floatformat:0 }}%</p>
+                </div>
+            </div>
+            {% if weather.rain_probability > 60 %}
+            <div class="alert alert-info mt-3">
+                ⚠️ High chance of rain! Consider postponing irrigation.
+            </div>
+            {% endif %}
+            <button onclick="fetchWeather(this)" class="btn btn-outline-primary mt-2">
+                🔄 Refresh Weather
+            </button>
+            {% else %}
+            <p class="text-muted">No weather data available.</p>
+            <button onclick="fetchWeather(this)" class="btn btn-primary">
+                🌤️ Fetch Weather
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function fetchWeather(btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Fetching...';
+    window.location.href = '{% url "weather:fetch" %}';
+}
+</script>
+
+<!-- Crops and Irrigation -->
+<div class="row">
+    <!-- Crops Section -->
+    <!-- Crops Section -->
+<div class="col-md-6 mb-4">
+    <div class="card bg-white p-4">
+        <h3 class="mb-3">🌾 My Crops</h3>
+        {% if crops %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Crop</th>
+                        <th>Stage</th>
+                        <th>Planted</th>
+                        <th>Harvest</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for crop in crops %}
+                    <tr>
+                        <td><strong>{{ crop.name }}</strong></td>
+                        <td>
+                            <span class="badge bg-success">{{ crop.get_growth_stage_display }}</span>
+                        </td>
+                        <td>{{ crop.planting_date|date:"M d" }}</td>
+                        <td>{{ crop.expected_harvest_date|date:"M d" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <!-- Update Stage Dropdown -->
+                                <div class="dropdown">
+                                    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        Update
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="growth_stage" value="seedling">
+                                                <button type="submit" class="dropdown-item">🌱 Seedling</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="growth_stage" value="vegetative">
+                                                <button type="submit" class="dropdown-item">🌿 Vegetative</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="growth_stage" value="flowering">
+                                                <button type="submit" class="dropdown-item">🌸 Flowering</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="growth_stage" value="fruiting">
+                                                <button type="submit" class="dropdown-item">🍎 Fruiting</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="growth_stage" value="harvest">
+                                                <button type="submit" class="dropdown-item">✅ Harvest</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                                
+                                <!-- Delete Button with Confirmation -->
+                                <button class="btn btn-outline-danger" 
+                                        onclick="if(confirm('Delete {{ crop.name }}? This will also remove all irrigation schedules for this crop.')) { window.location.href='{% url 'crops:delete' crop.id %}'; }">
+                                    🗑️
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted">No crops added yet.</p>
+        {% endif %}
+        <a href="{% url 'crops:add' %}" class="btn btn-primary mt-3">Add New Crop</a>
+    </div>
+</div>
+
+    <!-- Irrigation Schedule -->
+    <div class="col-md-6 mb-4">
+        <div class="card bg-white p-4">
+            <h3 class="mb-3">💧 Upcoming Irrigation</h3>
+            {% if schedules %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Crop</th>
+                            <th>Time</th>
+                            <th>Water (L)</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for schedule in schedules %}
+                        <tr>
+                            <td><strong>{{ schedule.crop.name }}</strong></td>
+                            <td>{{ schedule.scheduled_time|date:"M d, h:i A" }}</td>
+                            <td>{{ schedule.water_amount }}</td>
+                            <td>
+                                <span class="badge bg-{% if schedule.status == 'auto' %}primary{% else %}secondary{% endif %}">
+                                    {{ schedule.get_status_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted">No upcoming irrigation scheduled.</p>
+            {% endif %}
+            <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-primary mt-3">View All Schedules</a>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Section -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card bg-white p-4">
+            <h3 class="mb-4">📊 Analytics Dashboard</h3>
+            
+            <!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card text-center p-3 eco-card-green text-white">
+            <div style="font-size: 3rem;">🌱</div>
+            <h2 class="mt-2">{{ crops.count }}</h2>
+            <p class="mb-0">Active Crops</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center p-3 eco-card-blue text-white">
+            <div style="font-size: 3rem;">💧</div>
+            <h2 class="mt-2">{{ total_water_used|floatformat:1 }}L</h2>
+            <p class="mb-0">Water Saved</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center p-3 eco-card-teal text-white">
+            <div style="font-size: 3rem;">📅</div>
+            <h2 class="mt-2">{{ schedules.count }}</h2>
+            <p class="mb-0">Smart Schedules</p>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-center p-3 eco-card-orange text-white">
+            <div style="font-size: 3rem;">🌡️</div>
+            <h2 class="mt-2">{% if weather %}{{ weather.temperature|floatformat:0 }}°C{% else %}--{% endif %}</h2>
+            <p class="mb-0">Current Temp</p>
+        </div>
+    </div>
+</div>  
+            
+            <!-- Charts -->
+            <div class="row">
+                <div class="col-md-6 mb-4">
+                    <h5>💧 Water Usage by Crop</h5>
+                    <canvas id="waterByCropChart"></canvas>
+                </div>
+                <div class="col-md-6 mb-4">
+                    <h5>📅 Weekly Water Usage</h5>
+                    <canvas id="weeklyWaterChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card bg-white p-4">
+            <h3 class="mb-3">⚡ Quick Actions</h3>
+            <div class="d-flex gap-3 flex-wrap">
+                <a href="{% url 'crops:suggest' %}" class="btn btn-outline-primary">🤖 AI Crop Suggestion</a>
+                <a href="{% url 'crops:add' %}" class="btn btn-outline-success">➕ Add Crop</a>
+                <a href="{% url 'weather:fetch' %}" class="btn btn-outline-info">🌤️ Update Weather</a>
+                <a href="{% url 'weather:forecast' %}" class="btn btn-outline-warning">📅 7-Day Forecast</a>
+                <a href="{% url 'irrigation:schedule_list' %}" class="btn btn-outline-secondary">📋 View All Schedules</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Water by Crop Chart
+    const waterByCropData = {{ water_by_crop|safe }};
+    const cropNames = waterByCropData.map(item => item.name);
+    const cropWater = waterByCropData.map(item => item.water);
+    
+    new Chart(document.getElementById('waterByCropChart'), {
+        type: 'bar',
+        data: {
+            labels: cropNames,
+            datasets: [{
+                label: 'Water Used (Liters)',
+                data: cropWater,
+                backgroundColor: [
+                    'rgba(54, 162, 235, 0.8)',
+                    'rgba(255, 99, 132, 0.8)',
+                    'rgba(75, 192, 192, 0.8)',
+                    'rgba(255, 206, 86, 0.8)',
+                    'rgba(153, 102, 255, 0.8)',
+                ],
+                borderColor: [
+                    'rgba(54, 162, 235, 1)',
+                    'rgba(255, 99, 132, 1)',
+                    'rgba(75, 192, 192, 1)',
+                    'rgba(255, 206, 86, 1)',
+                    'rgba(153, 102, 255, 1)',
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Liters'
+                    }
+                }
+            }
+        }
+    });
+    
+    // Weekly Water Chart
+    const weeklyData = {{ weekly_data|safe }};
+    const weekDates = weeklyData.map(item => item.date);
+    const weekWater = weeklyData.map(item => item.water);
+    
+    new Chart(document.getElementById('weeklyWaterChart'), {
+        type: 'line',
+        data: {
+            labels: weekDates,
+            datasets: [{
+                label: 'Water Used (Liters)',
+                data: weekWater,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    display: true
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Liters'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}
