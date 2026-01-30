@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: smart-irrigation-system
+    env: python
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.5
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: False

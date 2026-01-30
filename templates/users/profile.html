@@ -7,7 +7,7 @@
     <div class="col-md-6">
         <div class="card bg-white p-4">
             <h2 class="mb-4">👤 My Profile</h2>
-            <form method="POST">
+            <form method="POST" id="profileForm">
                 {% csrf_token %}
                 <div class="mb-3">
                     <label class="form-label">Username</label>
@@ -19,26 +19,147 @@
                     <input type="email" class="form-control" value="{{ user.email }}" disabled>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Location (City)</label>
-                    <input type="text" name="location" class="form-control" value="{{ user.location }}" required>
+                    <label class="form-label">
+                        Location (City)
+                        <button type="button" class="btn btn-sm btn-success ms-2" onclick="detectLocation()" id="detectBtn">
+                            🌐 Auto-Detect
+                        </button>
+                        <span class="badge bg-success">Auto-detects soil</span>
+                    </label>
+                    <input type="text" name="location" id="locationInput" class="form-control" 
+                           value="{{ user.location }}" required>
+                    <small class="text-success" id="locationStatus"></small>
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Phone Number</label>
                     <input type="text" name="phone_number" class="form-control" value="{{ user.phone_number }}" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Soil Type</label>
-                    <select name="soil_type" class="form-control" required>
+                    <label class="form-label">
+                        Soil Type 
+                        <span class="badge bg-info">Auto or Manual</span>
+                    </label>
+                    <select name="soil_type" id="soilType" class="form-control" required>
+                        <option value="">🤖 Auto-detect from location</option>
                         <option value="loamy" {% if user.soil_type == 'loamy' %}selected{% endif %}>Loamy</option>
                         <option value="clay" {% if user.soil_type == 'clay' %}selected{% endif %}>Clay</option>
                         <option value="sandy" {% if user.soil_type == 'sandy' %}selected{% endif %}>Sandy</option>
                         <option value="silt" {% if user.soil_type == 'silt' %}selected{% endif %}>Silt</option>
                     </select>
+                    <small class="text-success" id="soilStatus"></small>
                 </div>
-                <button type="submit" class="btn btn-primary w-100">Update Profile</button>
+                <button type="submit" class="btn btn-primary w-100">💾 Update Profile</button>
             </form>
-            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary w-100 mt-3">Back to Dashboard</a>
+            <a href="{% url 'users:dashboard' %}" class="btn btn-secondary w-100 mt-3">Cancel</a>
         </div>
     </div>
 </div>
+
+<script>
+// Soil mapping
+const soilMap = {
+    'bangalore': 'loamy', 'bengaluru': 'loamy', 'mysore': 'loamy', 'mysuru': 'loamy',
+    'mumbai': 'clay', 'pune': 'loamy', 'nagpur': 'clay',
+    'chennai': 'clay', 'coimbatore': 'loamy', 'madurai': 'loamy',
+    'hyderabad': 'clay', 'vijayawada': 'clay', 'visakhapatnam': 'sandy',
+    'delhi': 'loamy', 'kolkata': 'clay', 'jaipur': 'sandy',
+    'ahmedabad': 'loamy', 'surat': 'loamy', 'lucknow': 'loamy'
+};
+
+// Auto-detect soil on page load
+window.addEventListener('load', function() {
+    document.getElementById('locationInput').dispatchEvent(new Event('input'));
+});
+
+// Auto-detect soil based on location
+document.getElementById('locationInput').addEventListener('input', function() {
+    const location = this.value.toLowerCase().trim();
+    
+    if (location.length < 3) {
+        document.getElementById('soilStatus').textContent = '';
+        return;
+    }
+    
+    let detected = null;
+    for (let city in soilMap) {
+        if (location.includes(city) || city.includes(location)) {
+            detected = soilMap[city];
+            break;
+        }
+    }
+    
+    if (detected) {
+        // Only auto-select if current selection is empty
+        const currentSelection = document.getElementById('soilType').value;
+        if (!currentSelection || currentSelection === '') {
+            document.getElementById('soilType').value = detected;
+        }
+        document.getElementById('soilStatus').textContent = 
+            `✓ Detected: ${detected.charAt(0).toUpperCase() + detected.slice(1)} soil (you can change it)`;
+    } else {
+        document.getElementById('soilStatus').textContent = 
+            '⚠️ Unknown location - defaults to Loamy. Please select manually if different.';
+    }
+});
+
+// Geolocation detection
+function detectLocation() {
+    const btn = document.getElementById('detectBtn');
+    const statusEl = document.getElementById('locationStatus');
+    
+    if (!navigator.geolocation) {
+        statusEl.textContent = '❌ Geolocation not supported';
+        return;
+    }
+    
+    btn.innerHTML = '⏳ Detecting...';
+    btn.disabled = true;
+    statusEl.textContent = 'Getting your location...';
+    
+    navigator.geolocation.getCurrentPosition(
+        async function(position) {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`
+                );
+                const data = await response.json();
+                
+                const city = data.address.city || 
+                            data.address.town || 
+                            data.address.village || 
+                            data.address.county ||
+                            data.address.state_district;
+                
+                if (city) {
+                    document.getElementById('locationInput').value = city;
+                    document.getElementById('locationInput').dispatchEvent(new Event('input'));
+                    statusEl.textContent = `✓ Detected: ${city}`;
+                } else {
+                    statusEl.textContent = '⚠️ Could not determine city';
+                }
+                
+            } catch (error) {
+                statusEl.textContent = '❌ Error fetching location';
+                console.error(error);
+            }
+            
+            btn.innerHTML = '🌐 Auto-Detect';
+            btn.disabled = false;
+        },
+        function(error) {
+            statusEl.textContent = '❌ ' + 
+                (error.code === 1 ? 'Permission denied' : 'Location unavailable');
+            btn.innerHTML = '🌐 Auto-Detect';
+            btn.disabled = false;
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 10000
+        }
+    );
+}
+</script>
 {% endblock %}

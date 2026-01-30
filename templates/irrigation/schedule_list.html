@@ -8,9 +8,14 @@
         <div class="card bg-white p-4">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h2>📅 Smart Irrigation Schedules</h2>
-                <button onclick="checkRain(this)" class="btn btn-info">
-                    🌧️ Check Rain Now
-                </button>
+                <div>
+                    <button onclick="checkRain(this)" class="btn btn-info me-2">
+                        🌧️ Check Rain Now
+                    </button>
+                    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#manualScheduleModal">
+                        ➕ Add Manual Schedule
+                    </button>
+                </div>
             </div>
             
             <!-- Rain Status Card -->
@@ -71,16 +76,24 @@
                                 <small class="text-muted">Normal schedule</small>
                                 {% endif %}
                             </td>
-                            <td>
-                                {% if not schedule.is_completed %}
-                                <button class="btn btn-sm btn-danger" 
-                                        onclick="if(confirm('Cancel this schedule?')) { window.location.href='{% url 'irrigation:cancel_schedule' schedule.id %}'; }">
-                                    ✕
-                                </button>
-                                {% else %}
-                                -
-                                {% endif %}
-                            </td>
+                           <td>
+    {% if not schedule.is_completed %}
+    <div class="btn-group btn-group-sm">
+        <button class="btn btn-success" 
+                onclick="if(confirm('Mark as completed manually?')) { window.location.href='{% url 'irrigation:complete_schedule' schedule.id %}'; }"
+                title="Mark as Done">
+            ✓
+        </button>
+        <button class="btn btn-danger" 
+                onclick="if(confirm('Cancel this schedule?')) { window.location.href='{% url 'irrigation:cancel_schedule' schedule.id %}'; }"
+                title="Cancel">
+            ✕
+        </button>
+    </div>
+    {% else %}
+    <span class="badge bg-secondary">Done</span>
+    {% endif %}
+</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -108,11 +121,94 @@
     </div>
 </div>
 
+<!-- ✅ MANUAL SCHEDULE MODAL -->
+<div class="modal fade" id="manualScheduleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">➕ Create Manual Irrigation Schedule</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{% url 'irrigation:create_manual_schedule' %}" id="manualScheduleForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Select Crop</label>
+                        <select name="crop_id" class="form-control" required>
+                            <option value="">-- Choose Crop --</option>
+                            {% for crop in user_crops %}
+                            <option value="{{ crop.id }}">{{ crop.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Schedule Date</label>
+                        <input type="date" name="scheduled_date" id="scheduleDate" class="form-control" required>
+                        <small class="text-muted">Cannot select past dates</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Schedule Time</label>
+                        <input type="time" name="scheduled_time" id="scheduleTime" class="form-control" required>
+                        <small class="text-muted">Cannot select past times</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Water Amount (Liters)</label>
+                        <input type="number" name="water_amount" class="form-control" step="0.1" min="0.1" placeholder="e.g., 5.0" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes (Optional)</label>
+                        <input type="text" name="notes" class="form-control" placeholder="e.g., Extra watering needed">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Create Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
+// ✅ SET MINIMUM DATE/TIME TO PREVENT PAST SCHEDULING
+(function() {
+    // Set minimum date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('scheduleDate').setAttribute('min', today);
+    document.getElementById('scheduleDate').value = today;
+    
+    // Set minimum time if today is selected
+    const scheduleDate = document.getElementById('scheduleDate');
+    const scheduleTime = document.getElementById('scheduleTime');
+    
+    scheduleDate.addEventListener('change', function() {
+        const selectedDate = this.value;
+        const todayDate = new Date().toISOString().split('T')[0];
+        
+        if (selectedDate === todayDate) {
+            // If today, set minimum time to current time
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            scheduleTime.setAttribute('min', `${hours}:${minutes}`);
+        } else {
+            // If future date, remove time restriction
+            scheduleTime.removeAttribute('min');
+        }
+    });
+    
+    // Trigger on page load if today is already selected
+    scheduleDate.dispatchEvent(new Event('change'));
+})();
+
 function checkRain(btn) {
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Checking...';
-    window.location.href = '{% url "irrigation:check_rain" %}';
+    window.location.href = '{% url "irrigation:check_rain_now" %}';
 }
 </script>
 {% endblock %}

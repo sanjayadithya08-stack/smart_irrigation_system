@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
+from django.utils import timezone
 from .models import Crop
 from weather.models import WeatherData
 from datetime import datetime, timedelta
@@ -201,14 +202,28 @@ def add_crop(request):
         water_requirement = float(request.POST.get('water_requirement'))
         irrigation_frequency = int(request.POST.get('irrigation_frequency'))
         
+        # ✅ BACKEND VALIDATION - Prevent past planting dates
+        planting_date_obj = datetime.strptime(planting_date, '%Y-%m-%d').date()
+        today = timezone.now().date()
+        
+        if planting_date_obj < today:
+            messages.error(request, '⚠️ Cannot plant crops in the past! Please select today or a future date.')
+            # Re-render form with previous data
+            context = {
+                'suggested_crop': name,
+                'recommended_water': water_requirement,
+                'recommended_frequency': irrigation_frequency,
+                'duration': 90,
+            }
+            return render(request, 'crops/add_crop.html', context)
+        
         # Calculate harvest date (assume 90 days growth period)
-        planting_date_obj = datetime.strptime(planting_date, '%Y-%m-%d')
         harvest_date = planting_date_obj + timedelta(days=90)
         
         crop = Crop.objects.create(
             user=request.user,
             name=name,
-            planting_date=planting_date,
+            planting_date=planting_date_obj,
             expected_harvest_date=harvest_date,
             soil_type=soil_type,
             water_requirement=water_requirement,
@@ -253,6 +268,7 @@ def update_growth_stage(request, crop_id):
             messages.error(request, 'Crop not found!')
     
     return redirect('users:dashboard')
+
 @login_required
 def delete_crop(request, crop_id):
     try:

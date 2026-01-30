@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}7-Day Weather Forecast{% endblock %}
+{% block title %}15-Day Weather Forecast{% endblock %}
 
 {% block content %}
 <div class="row">
@@ -23,69 +23,87 @@
             </div>
         </div>
         
-        <!-- 7-Day Forecast Card -->
-        <div class="card bg-white p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2>🌤️ 7-Day Weather Forecast</h2>
-                <h4 class="text-muted">📍 {{ location }}</h4>
-            </div>
-            
-            {% if forecasts %}
-            <div class="row">
-                {% for forecast in forecasts %}
-                <div class="col-md-12 mb-3">
-                    <div class="card {% if forecast.rain_prob > 60 %}border-danger{% elif forecast.rain_prob > 30 %}border-warning{% else %}border-success{% endif %}" style="border-width: 2px;">
-                        <div class="card-body">
-                            <div class="row align-items-center">
-                                <div class="col-md-2">
-                                    <h5 class="mb-0">{{ forecast.date|date:"D, M d" }}</h5>
-                                    <small class="text-muted">{{ forecast.date|date:"Y" }}</small>
-                                </div>
-                                <div class="col-md-2 text-center">
-                                    <img src="http://openweathermap.org/img/wn/{{ forecast.icon }}@2x.png" alt="Weather" width="80">
-                                    <p class="mb-0"><strong>{{ forecast.description }}</strong></p>
-                                </div>
-                                <div class="col-md-2 text-center">
-                                    <h3 class="mb-0 text-primary">{{ forecast.temp_avg|floatformat:1 }}°C</h3>
-                                    <small class="text-muted">
-                                        ↓{{ forecast.temp_min|floatformat:0 }}° / ↑{{ forecast.temp_max|floatformat:0 }}°
-                                    </small>
-                                </div>
-                                <div class="col-md-2 text-center">
-                                    <h4 class="mb-0">💧 {{ forecast.humidity|floatformat:0 }}%</h4>
-                                    <small class="text-muted">Humidity</small>
-                                </div>
-                                <div class="col-md-2 text-center">
-                                    <h4 class="mb-0 {% if forecast.rain_prob > 60 %}text-danger{% elif forecast.rain_prob > 30 %}text-warning{% else %}text-success{% endif %}">
-                                        🌧️ {{ forecast.rain_prob|floatformat:0 }}%
-                                    </h4>
-                                    <small class="text-muted">Rain Chance</small>
-                                </div>
-                                <div class="col-md-2 text-center">
-                                    {% if forecast.rain_prob > 60 %}
-                                    <span class="badge bg-danger fs-6">⏸️ Pause Irrigation</span>
-                                    {% elif forecast.rain_prob > 30 %}
-                                    <span class="badge bg-warning fs-6">⚠️ Monitor</span>
-                                    {% else %}
-                                    <span class="badge bg-success fs-6">✓ Safe</span>
-                                    {% endif %}
-                                </div>
-                            </div>
+        <!-- 15-Day Forecast Card -->
+<div class="card bg-white p-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📅 15-Day Weather Forecast</h2>
+        <h4 class="text-muted">📍 {{ location }}</h4>
+    </div>
+    
+    <div class="alert alert-info">
+        <strong>ℹ️ Forecast Info:</strong> Days 1-5 show real API data. Days 6-15 are AI-predicted based on weather patterns.
+    </div>
+    
+    {% if forecasts %}
+    <div class="row">
+        {% for forecast in forecasts %}
+        <div class="col-md-12 mb-3">
+            <div class="card {% if forecast.rain_prob > 60 %}border-danger{% elif forecast.rain_prob > 30 %}border-warning{% else %}border-success{% endif %}" 
+                 style="border-width: 2px; {% if forecast.is_predicted %}opacity: 0.9; background: #f8f9fa;{% endif %}">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <!-- Date Column -->
+                        <div class="col-md-2">
+                            <h5 class="mb-0">{{ forecast.day_name }}</h5>
+                            <p class="mb-0 text-primary"><strong>{{ forecast.date_display }}</strong></p>
+                            {% if forecast.is_predicted %}
+                            <small class="badge bg-secondary">AI Predicted</small>
+                            {% else %}
+                            <small class="badge bg-success">Live Data</small>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Weather Icon -->
+                        <div class="col-md-2 text-center">
+                            <img src="http://openweathermap.org/img/wn/{{ forecast.icon }}@2x.png" alt="Weather" width="80">
+                            <p class="mb-0"><strong>{{ forecast.description }}</strong></p>
+                        </div>
+                        
+                        <!-- Temperature -->
+                        <div class="col-md-2 text-center">
+                            <h3 class="mb-0 text-primary">{{ forecast.temp_avg|floatformat:1 }}°C</h3>
+                            <small class="text-muted">
+                                ↓{{ forecast.temp_min|floatformat:0 }}° / ↑{{ forecast.temp_max|floatformat:0 }}°
+                            </small>
+                        </div>
+                        
+                        <!-- Humidity -->
+                        <div class="col-md-2 text-center">
+                            <h4 class="mb-0">💧 {{ forecast.humidity|floatformat:0 }}%</h4>
+                            <small class="text-muted">Humidity</small>
+                        </div>
+                        
+                        <!-- Rain Probability -->
+                        <div class="col-md-2 text-center">
+                            <h4 class="mb-0 {% if forecast.rain_prob > 60 %}text-danger{% elif forecast.rain_prob > 30 %}text-warning{% else %}text-success{% endif %}">
+                                🌧️ {{ forecast.rain_prob|floatformat:0 }}%
+                            </h4>
+                            <small class="text-muted">Rain Chance</small>
+                        </div>
+                        
+                        <!-- Irrigation Recommendation -->
+                        <div class="col-md-2 text-center">
+                            {% if forecast.rain_prob > 60 %}
+                            <span class="badge bg-danger fs-6">⏸️ Pause Irrigation</span>
+                            {% elif forecast.rain_prob > 30 %}
+                            <span class="badge bg-warning fs-6">⚠️ Monitor Closely</span>
+                            {% else %}
+                            <span class="badge bg-success fs-6">✓ Safe to Irrigate</span>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
-                {% endfor %}
-            </div>
-            {% endif %}
-            
-            <div class="mt-3">
-                <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
-                <button onclick="location.reload()" class="btn btn-primary">🔄 Refresh All Data</button>
             </div>
         </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    
+    <div class="mt-3">
+        <a href="{% url 'users:dashboard' %}" class="btn btn-secondary">Back to Dashboard</a>
+        <button onclick="location.reload()" class="btn btn-primary">🔄 Refresh All Data</button>
     </div>
 </div>
-
 <!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 

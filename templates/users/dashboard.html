@@ -117,70 +117,76 @@ function fetchWeather(btn) {
                     </tr>
                 </thead>
                 <tbody>
-                    {% for crop in crops %}
-                    <tr>
-                        <td><strong>{{ crop.name }}</strong></td>
-                        <td>
-                            <span class="badge bg-success">{{ crop.get_growth_stage_display }}</span>
-                        </td>
-                        <td>{{ crop.planting_date|date:"M d" }}</td>
-                        <td>{{ crop.expected_harvest_date|date:"M d" }}</td>
-                        <td>
-                            <div class="btn-group btn-group-sm">
-                                <!-- Update Stage Dropdown -->
-                                <div class="dropdown">
-                                    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                        Update
-                                    </button>
-                                    <ul class="dropdown-menu">
-                                        <li>
-                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="growth_stage" value="seedling">
-                                                <button type="submit" class="dropdown-item">🌱 Seedling</button>
-                                            </form>
-                                        </li>
-                                        <li>
-                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="growth_stage" value="vegetative">
-                                                <button type="submit" class="dropdown-item">🌿 Vegetative</button>
-                                            </form>
-                                        </li>
-                                        <li>
-                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="growth_stage" value="flowering">
-                                                <button type="submit" class="dropdown-item">🌸 Flowering</button>
-                                            </form>
-                                        </li>
-                                        <li>
-                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="growth_stage" value="fruiting">
-                                                <button type="submit" class="dropdown-item">🍎 Fruiting</button>
-                                            </form>
-                                        </li>
-                                        <li>
-                                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="growth_stage" value="harvest">
-                                                <button type="submit" class="dropdown-item">✅ Harvest</button>
-                                            </form>
-                                        </li>
-                                    </ul>
-                                </div>
-                                
-                                <!-- Delete Button with Confirmation -->
-                                <button class="btn btn-outline-danger" 
-                                        onclick="if(confirm('Delete {{ crop.name }}? This will also remove all irrigation schedules for this crop.')) { window.location.href='{% url 'crops:delete' crop.id %}'; }">
-                                    🗑️
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
+    {% for crop in crops %}
+    <tr>
+        <td>
+            <strong>{{ crop.name }}</strong>
+            <br>
+            <small class="text-muted">{{ crop.days_planted }} days old</small>
+        </td>
+        <td>
+            <span class="badge bg-success">{{ crop.get_growth_stage_display }}</span>
+            <br>
+            <small class="text-success">🤖 Auto-updated</small>
+        </td>
+        <td>{{ crop.planting_date|date:"M d" }}</td>
+        <td>{{ crop.expected_harvest_date|date:"M d" }}</td>
+        <td>
+            <div class="btn-group btn-group-sm">
+                <!-- Update Stage Dropdown (Manual Override) -->
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" title="Manual Override">
+                        Update
+                    </button>
+                    <ul class="dropdown-menu">
+                        <li>
+                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="growth_stage" value="seedling">
+                                <button type="submit" class="dropdown-item">🌱 Seedling</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="growth_stage" value="vegetative">
+                                <button type="submit" class="dropdown-item">🌿 Vegetative</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="growth_stage" value="flowering">
+                                <button type="submit" class="dropdown-item">🌸 Flowering</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="growth_stage" value="fruiting">
+                                <button type="submit" class="dropdown-item">🍎 Fruiting</button>
+                            </form>
+                        </li>
+                        <li>
+                            <form method="POST" action="{% url 'crops:update_stage' crop.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="growth_stage" value="harvest">
+                                <button type="submit" class="dropdown-item">✅ Harvest</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- Delete Button -->
+                <button class="btn btn-outline-danger" 
+                        onclick="if(confirm('Delete {{ crop.name }}? This will also remove all irrigation schedules for this crop.')) { window.location.href='{% url 'crops:delete' crop.id %}'; }">
+                    🗑️
+                </button>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
             </table>
         </div>
         {% else %}

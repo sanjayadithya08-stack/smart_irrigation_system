@@ -250,13 +250,17 @@
         padding: 20px;
         color: white;
     }
+ 
 </style>
 </head>
 <body>
     {% if user.is_authenticated %}
     <nav class="navbar navbar-expand-lg navbar-light bg-light">
         <div class="container">
-            <a class="navbar-brand fw-bold text-primary" href="{% url 'users:dashboard' %}">🌱 Smart Irrigation</a>
+            <a class="navbar-brand fw-bold text-white" href="{% url 'users:dashboard' %}">
+  🌱 Smart Irrigation
+</a>
+
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
@@ -275,7 +279,7 @@
                         <a class="nav-link" href="{% url 'irrigation:schedule_list' %}">Schedules</a>
                     </li>
                     <li class="nav-item">
-                    <a class="nav-link" href="{% url 'weather:forecast' %}">7-Day Forecast</a>
+                    <a class="nav-link" href="{% url 'weather:forecast' %}">15-Day Forecast</a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link btn btn-outline-danger btn-sm ms-2 px-3" href="{% url 'users:logout' %}">Logout</a>
