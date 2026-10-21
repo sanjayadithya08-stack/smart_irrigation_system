@@ -122,6 +122,4 @@ python manage.py runserver
 - A virtual environment is machine-specific and should generally not be committed. Install dependencies from `requirements.txt` instead.
 - The exact project behavior is defined by the code in the application modules.
 
-## 📄 License
 
-No license is specified here. Add a license file if you intend to define terms for reuse and distribution.
